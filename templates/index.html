@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Détection Pneumonie</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f4f8;
+            color: #2c3e50;
+        }
+        header {
+            background: linear-gradient(135deg, #2980b9, #1a5276);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        header h1 { font-size: 26px; }
+        header p { font-size: 13px; opacity: 0.85; margin-top: 5px; }
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        .card h2 {
+            font-size: 16px;
+            color: #2980b9;
+            margin-bottom: 18px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #eaf4fb;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-group label { font-size: 13px; color: #555; font-weight: 500; }
+        .form-group input,
+        .form-group select {
+            padding: 9px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus { border-color: #2980b9; }
+        .upload-zone {
+            border: 2px dashed #2980b9;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8fbff;
+            transition: background 0.2s;
+        }
+        .upload-zone:hover { background: #eaf4fb; }
+        .upload-zone p { color: #888; font-size: 13px; margin-top: 8px; }
+        #preview {
+            max-width: 250px;
+            max-height: 250px;
+            margin: 12px auto 0;
+            display: none;
+            border-radius: 8px;
+            border: 2px solid #2980b9;
+        }
+        .btn-analyze {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #2980b9, #1a5276);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+        .btn-analyze:hover { opacity: 0.9; }
+        .btn-analyze:disabled { opacity: 0.6; cursor: not-allowed; }
+        #resultat { display: none; }
+        .diagnostic-box {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .diagnostic-normal {
+            background: #d5f5e3;
+            border: 2px solid #27ae60;
+            color: #1e8449;
+        }
+        .diagnostic-pneumonie {
+            background: #fadbd8;
+            border: 2px solid #e74c3c;
+            color: #c0392b;
+        }
+        .diagnostic-box h3 { font-size: 22px; margin-bottom: 5px; }
+        .diagnostic-box p { font-size: 15px; }
+        .analyse-box {
+            background: #f8f9fa;
+            border-left: 4px solid #2980b9;
+            padding: 18px;
+            border-radius: 0 8px 8px 0;
+            font-size: 14px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+        }
+        .btn-pdf {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #27ae60, #1e8449);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+        .btn-pdf:hover { opacity: 0.9; }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+            color: #2980b9;
+            font-size: 15px;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #2980b9;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .warning {
+            font-size: 12px;
+            color: #e74c3c;
+            text-align: center;
+            margin-top: 10px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Système de Détection de Pneumonie</h1>
+    <p>Analyse prédective qui aide au diagnostic médical</p>
+</header>
+
+<div class="container">
+
+    <!-- Infos patient -->
+    <div class="card">
+        <h2>Informations du Patient</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Nom complet</label>
+                <input type="text" id="nom" placeholder="Ex: Ahmed Ben Ali">
+            </div>
+            <div class="form-group">
+                <label>Âge</label>
+                <input type="number" id="age" placeholder="Ex: 35" min="1" max="120">
+            </div>
+            <div class="form-group">
+                <label>Sexe</label>
+                <select id="sexe">
+                    <option value="">Sélectionner</option>
+                    <option value="Masculin">Masculin</option>
+                    <option value="Féminin">Féminin</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Fumeur</label>
+                <select id="fumeur">
+                    <option value="Non">Non</option>
+                    <option value="Oui">Oui</option>
+                    <option value="Ex-fumeur">Ex-fumeur</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Symptômes -->
+    <div class="card">
+        <h2>Symptômes Actuels</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Fièvre</label>
+                <select id="fievre">
+                    <option value="Non">Non</option>
+                    <option value="Oui">Oui</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Température (°C)</label>
+                <input type="number" id="temperature" placeholder="Ex: 38.5"
+                       step="0.1" min="35" max="42">
+            </div>
+            <div class="form-group">
+                <label>Toux</label>
+                <select id="toux">
+                    <option value="Non">Non</option>
+                    <option value="Légère">Légère</option>
+                    <option value="Modérée">Modérée</option>
+                    <option value="Sévère">Sévère</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Essoufflement</label>
+                <select id="essoufflement">
+                    <option value="Non">Non</option>
+                    <option value="Léger">Léger</option>
+                    <option value="Modéré">Modéré</option>
+                    <option value="Sévère">Sévère</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Douleur thoracique (0-10)</label>
+                <input type="range" id="douleur" min="0" max="10" value="0"
+                       oninput="document.getElementById('douleur_val').textContent=this.value">
+                <span id="douleur_val"
+                      style="text-align:center;font-weight:bold;color:#2980b9">0</span>
+            </div>
+            <div class="form-group">
+                <label>Durée des symptômes (jours)</label>
+                <input type="number" id="duree" placeholder="Ex: 3" min="0">
+            </div>
+            <div class="form-group">
+                <label>Saturation oxygène SpO2 (%)</label>
+                <input type="number" id="spo2" placeholder="Ex: 97"
+                       min="70" max="100">
+            </div>
+            <div class="form-group">
+                <label>Médicaments en cours</label>
+                <input type="text" id="medicaments" placeholder="Ex: Paracétamol">
+            </div>
+        </div>
+        <div class="form-group" style="margin-top:14px">
+            <label>Antécédents médicaux</label>
+            <input type="text" id="antecedents"
+                   placeholder="Ex: Asthme, Diabète, Aucun">
+        </div>
+    </div>
+
+    <!-- Upload radio -->
+    <div class="card">
+        <h2>Radiographie Pulmonaire</h2>
+        <div class="upload-zone" onclick="document.getElementById('radio').click()">
+            <input type="file" id="radio" accept="image/*"
+                   style="display:none" onchange="previewImage(this)">
+            <p style="font-size:15px;color:#2980b9;font-weight:500">
+                Cliquez pour uploader la radiographie
+            </p>
+            <p>Formats acceptés : JPG, PNG</p>
+            <img id="preview" src="" alt="Aperçu de la radio">
+        </div>
+        <button class="btn-analyze" onclick="analyser()">
+            Analyser la Radiographie
+        </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        Analyse en cours, veuillez patienter...
+    </div>
+
+    <!-- Résultats -->
+    <div id="resultat">
+        <div class="card">
+            <h2>Résultat de l'Analyse du modèle CNN</h2>
+            <div id="diagnostic_box" class="diagnostic-box">
+                <h3 id="diagnostic_text"></h3>
+                <p id="confiance_text"></p>
+            </div>
+            <h2 style="color:#2980b9;font-size:15px;margin:15px 0 10px">
+                Analyse globale par IA
+            </h2>
+            <div class="analyse-box" id="analyse_text"></div>
+            <p class="warning">
+                ⚠️ Ce rapport est une aide au diagnostic, pas un avis médical définitif.
+            </p>
+            <button class="btn-pdf" onclick="telechargerPDF()">
+                Télécharger le Rapport PDF
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let resultData = null;
+
+    function previewImage(input) {
+        const preview = document.getElementById('preview');
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    async function analyser() {
+        const radio = document.getElementById('radio').files[0];
+        if (!radio) { alert('Veuillez uploader une radiographie !'); return; }
+        if (!document.getElementById('nom').value) {
+            alert('Veuillez entrer le nom du patient !'); return;
+        }
+
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('resultat').style.display = 'none';
+        document.querySelector('.btn-analyze').disabled = true;
+
+        const formData = new FormData();
+        formData.append('radio', radio);
+        formData.append('nom', document.getElementById('nom').value);
+        formData.append('age', document.getElementById('age').value);
+        formData.append('sexe', document.getElementById('sexe').value);
+        formData.append('fumeur', document.getElementById('fumeur').value);
+        formData.append('fievre', document.getElementById('fievre').value);
+        formData.append('temperature', document.getElementById('temperature').value);
+        formData.append('toux', document.getElementById('toux').value);
+        formData.append('essoufflement', document.getElementById('essoufflement').value);
+        formData.append('douleur', document.getElementById('douleur').value);
+        formData.append('duree', document.getElementById('duree').value);
+        formData.append('antecedents', document.getElementById('antecedents').value);
+        formData.append('medicaments', document.getElementById('medicaments').value);
+        formData.append('spo2', document.getElementById('spo2').value);
+
+        try {
+            const response = await fetch('/predict', {
+                method: 'POST', body: formData
+            });
+            const data = await response.json();
+            resultData = data;
+
+            // Afficher résultat CNN
+            const box = document.getElementById('diagnostic_box');
+            box.className = 'diagnostic-box ' +
+                (data.diagnostic_cnn === 'Normal' ?
+                 'diagnostic-normal' : 'diagnostic-pneumonie');
+            document.getElementById('diagnostic_text').textContent =
+                `Diagnostic : ${data.diagnostic_cnn}`;
+            document.getElementById('confiance_text').textContent =
+                `Confiance : ${data.confiance}%`;
+
+            // Afficher analyse IA
+            document.getElementById('analyse_text').textContent = data.analyse_ia;
+            document.getElementById('resultat').style.display = 'block';
+
+        } catch (err) {
+            alert('Erreur lors de l\'analyse. Vérifiez que le serveur est lancé.');
+        } finally {
+            document.getElementById('loading').style.display = 'none';
+            document.querySelector('.btn-analyze').disabled = false;
+        }
+    }
+
+    async function telechargerPDF() {
+        if (!resultData) return;
+        const response = await fetch('/generate_pdf', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(resultData)
+        });
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rapport_${resultData.patient.nom}.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+</script>
+
+</body>
+</html>
